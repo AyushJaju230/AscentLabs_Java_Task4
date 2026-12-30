@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Scanner;
 
 class Expense {
+
     String paidBy;
     double amount;
     String description;
@@ -17,53 +18,109 @@ class Expense {
 
 public class MessBillSplitter {
 
-    public static void main(String[] args) {
+    public static int readInteger(Scanner sc, String message, int minimum) {
 
-        Scanner sc = new Scanner(System.in);
+        while (true) {
+            System.out.print(message);
+            String input = sc.nextLine();
 
-        ArrayList<String> members = new ArrayList<>();
-        ArrayList<Expense> expenses = new ArrayList<>();
-        HashMap<String, Double> balances = new HashMap<>();
+            try {
+                int number = Integer.parseInt(input);
 
-        System.out.print("Enter number of members: ");
-        int n = sc.nextInt();
-        sc.nextLine();
+                if (number >= minimum) {
+                    return number;
+                }
+
+                System.out.println("Please enter a number greater than or equal to " + minimum + ".");
+
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input! Please enter a valid number.");
+            }
+        }
+    }
+
+    public static double readAmount(Scanner sc) {
+
+        while (true) {
+            System.out.print("Enter amount: ");
+            String input = sc.nextLine();
+
+            try {
+                double amount = Double.parseDouble(input);
+
+                if (Double.isFinite(amount) && amount > 0) {
+                    return amount;
+                }
+
+                System.out.println("Amount must be greater than zero.");
+
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input! Please enter a numeric amount.");
+            }
+        }
+    }
+
+    public static void addMembers(
+        Scanner sc,
+        ArrayList<String> members,
+        HashMap<String, Double> balances,
+        int n
+    ) {
 
         for (int i = 0; i < n; i++) {
-            System.out.print("Enter member name: ");
-            String name = sc.nextLine();
 
-            members.add(name);
-            balances.put(name, 0.0);
+            while (true) {
+                System.out.print("Enter member name: ");
+                String name = sc.nextLine().trim();
+
+                if (name.isEmpty()) {
+                    System.out.println("Name cannot be empty.");
+                } else if (members.contains(name)) {
+                    System.out.println("Member already exists. Enter another name.");
+                } else {
+                    members.add(name);
+                    balances.put(name, 0.0);
+                    break;
+                }
+            }
         }
+    }
 
-        System.out.print("\nEnter number of expenses: ");
-        int totalExpenses = sc.nextInt();
-        sc.nextLine();
+    public static void addExpenses(
+        Scanner sc,
+        ArrayList<String> members,
+        ArrayList<Expense> expenses,
+        HashMap<String, Double> balances,
+        int totalExpenses
+    ) {
+
+        int n = members.size();
 
         for (int i = 0; i < totalExpenses; i++) {
 
-            System.out.print("\nWho paid? ");
-            String payer = sc.nextLine();
+            System.out.println("\nExpense " + (i + 1));
 
-            if (!balances.containsKey(payer)) {
+            String payer;
+
+            while (true) {
+                System.out.print("Who paid? ");
+                payer = sc.nextLine().trim();
+
+                if (balances.containsKey(payer)) {
+                    break;
+                }
+
                 System.out.println("Invalid member name. Try again.");
-                i--;
-                continue;
             }
 
-            System.out.print("Enter amount: ");
-            double amount = sc.nextDouble();
-            sc.nextLine();
-
-            if (amount <= 0) {
-                System.out.println("Amount must be greater than zero.");
-                i--;
-                continue;
-            }
+            double amount = readAmount(sc);
 
             System.out.print("Enter description: ");
-            String description = sc.nextLine();
+            String description = sc.nextLine().trim();
+
+            if (description.isEmpty()) {
+                description = "General Expense";
+            }
 
             expenses.add(new Expense(payer, amount, description));
 
@@ -75,22 +132,41 @@ public class MessBillSplitter {
 
             balances.put(payer, balances.get(payer) + amount);
         }
+    }
+
+    public static void displayExpenses(ArrayList<Expense> expenses) {
 
         System.out.println("\n===== EXPENSE DETAILS =====");
 
         for (Expense expense : expenses) {
             System.out.println(
                 expense.paidBy + " paid Rs. " +
-                expense.amount + " for " + expense.description
+                String.format("%.2f", expense.amount) +
+                " for " + expense.description
             );
         }
+    }
+
+    public static void displayBalances(
+        ArrayList<String> members,
+        HashMap<String, Double> balances
+    ) {
 
         System.out.println("\n===== MEMBER BALANCES =====");
 
         for (String member : members) {
-            System.out.printf("%s : Rs. %.2f%n",
-                member, balances.get(member));
+            System.out.printf(
+                "%s : Rs. %.2f%n",
+                member,
+                balances.get(member)
+            );
         }
+    }
+
+    public static void settleBalances(
+        ArrayList<String> members,
+        HashMap<String, Double> balances
+    ) {
 
         System.out.println("\n===== SETTLEMENT =====");
 
@@ -122,14 +198,47 @@ public class MessBillSplitter {
                 balances.get(creditor)
             );
 
-            System.out.printf("%s owes %s Rs. %.2f%n",
-                debtor, creditor, amount);
+            System.out.printf(
+                "%s owes %s Rs. %.2f%n",
+                debtor,
+                creditor,
+                amount
+            );
 
             balances.put(debtor, balances.get(debtor) + amount);
             balances.put(creditor, balances.get(creditor) - amount);
         }
 
         System.out.println("\nAll expenses settled successfully!");
+    }
+
+    public static void main(String[] args) {
+
+        Scanner sc = new Scanner(System.in);
+
+        ArrayList<String> members = new ArrayList<>();
+        ArrayList<Expense> expenses = new ArrayList<>();
+        HashMap<String, Double> balances = new HashMap<>();
+
+        System.out.println("===== MESS BILL SPLITTER =====");
+
+        int n = readInteger(sc, "Enter number of members: ", 1);
+
+        addMembers(sc, members, balances, n);
+
+        int totalExpenses = readInteger(
+            sc,
+            "\nEnter number of expenses: ",
+            0
+        );
+
+        addExpenses(sc, members, expenses, balances, totalExpenses);
+
+        displayExpenses(expenses);
+
+        displayBalances(members, balances);
+
+        settleBalances(members, balances);
 
         sc.close();
     }
